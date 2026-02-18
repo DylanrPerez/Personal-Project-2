@@ -1,4 +1,6 @@
-import { motion } from 'motion/react';
+import { motion, useSpring, useMotionValue } from 'motion/react';
+import { useEffect } from 'react';
+import { useMouse } from '../contexts/MouseContext';
 
 interface GradientOrbProps {
   color1: string;
@@ -10,6 +12,10 @@ interface GradientOrbProps {
   right?: string;
   bottom?: string;
   delay?: number;
+  blur?: number;
+  followMouse?: boolean;
+  mouseStrength?: number;
+  morph?: boolean;
 }
 
 export function GradientOrb({
@@ -22,7 +28,25 @@ export function GradientOrb({
   right,
   bottom,
   delay = 0,
+  blur = 80,
+  followMouse = false,
+  mouseStrength = 50,
+  morph = false,
 }: GradientOrbProps) {
+  const { position } = useMouse();
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const springX = useSpring(mouseX, { stiffness: 30, damping: 20 });
+  const springY = useSpring(mouseY, { stiffness: 30, damping: 20 });
+
+  useEffect(() => {
+    if (followMouse) {
+      mouseX.set(position.normalizedX * mouseStrength);
+      mouseY.set(position.normalizedY * mouseStrength);
+    }
+  }, [followMouse, position.normalizedX, position.normalizedY, mouseStrength, mouseX, mouseY]);
+
   const gradientString = color3
     ? `linear-gradient(135deg, ${color1}, ${color2}, ${color3})`
     : `linear-gradient(135deg, ${color1}, ${color2})`;
@@ -49,11 +73,14 @@ export function GradientOrb({
         left,
         right,
         bottom,
+        x: followMouse ? springX : 0,
+        y: followMouse ? springY : 0,
         background: gradientString,
         borderRadius: '50%',
-        filter: 'blur(80px)',
+        filter: `blur(${blur}px)`,
         zIndex: 0,
         pointerEvents: 'none',
+        animation: morph ? 'morph 8s ease-in-out infinite' : undefined,
       }}
     />
   );
